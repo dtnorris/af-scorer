@@ -53,6 +53,7 @@ class ProviderTest < Minitest::Test
     end
     provider = AFScoring::Providers::OllamaProvider.new(
       model: "qwen-test",
+      api_key: "fixture-key",
       reasoning_effort: "high",
       base_url: "http://127.0.0.1:11434/",
       transport: transport
@@ -124,5 +125,37 @@ class ProviderTest < Minitest::Test
     end
 
     assert_match(/did not contain assistant content/, error.message)
+  end
+
+  def test_ollama_provider_sets_bearer_authorization_when_api_key_is_present
+    provider = AFScoring::Providers::OllamaProvider.new(
+      model: "qwen-test",
+      api_key: "fixture-key"
+    )
+
+    request = request_for(provider)
+
+    assert_equal "Bearer fixture-key", request["Authorization"]
+    assert_equal "application/json", request["Content-Type"]
+    assert_equal '{"fixture":true}', request.body
+  end
+
+  def test_ollama_provider_omits_authorization_when_api_key_is_absent
+    provider = AFScoring::Providers::OllamaProvider.new(model: "qwen-test")
+
+    request = request_for(provider)
+
+    assert_nil request["Authorization"]
+    assert_equal "application/json", request["Content-Type"]
+  end
+
+  private
+
+  def request_for(provider)
+    provider.send(
+      :build_request,
+      URI.parse("http://127.0.0.1:11434/v1/chat/completions"),
+      { "fixture" => true }
+    )
   end
 end

@@ -125,6 +125,32 @@ class ConfigTest < Minitest::Test
     previous.nil? ? ENV.delete("AF_OLLAMA_BASE_URL") : ENV["AF_OLLAMA_BASE_URL"] = previous
   end
 
+  def test_ollama_api_key_can_be_overridden_by_environment
+    previous = ENV["AF_LLM_API_KEY"]
+    ENV["AF_LLM_API_KEY"] = "fixture-key"
+
+    Dir.mktmpdir do |dir|
+      write_default_config(dir)
+      config = AFScoring::Config.new(project_root: dir)
+      assert_equal "fixture-key", config.dig("llm", "api_key")
+    end
+  ensure
+    previous.nil? ? ENV.delete("AF_LLM_API_KEY") : ENV["AF_LLM_API_KEY"] = previous
+  end
+
+  def test_ollama_api_key_is_nil_when_environment_variable_is_missing
+    previous = ENV["AF_LLM_API_KEY"]
+    ENV.delete("AF_LLM_API_KEY")
+
+    Dir.mktmpdir do |dir|
+      write_default_config(dir)
+      config = AFScoring::Config.new(project_root: dir)
+      assert_nil config.dig("llm", "api_key")
+    end
+  ensure
+    previous.nil? ? ENV.delete("AF_LLM_API_KEY") : ENV["AF_LLM_API_KEY"] = previous
+  end
+
   private
 
   def write_project_state_config(dir)
@@ -175,7 +201,8 @@ class ConfigTest < Minitest::Test
         "llm" => {
           "provider" => "fixture-provider",
           "model" => "default-model",
-          "ollama_base_url" => "http://127.0.0.1:11434"
+          "ollama_base_url" => "http://127.0.0.1:11434",
+          "api_key" => nil
         },
         "paths" => {
           "source_root" => "source",

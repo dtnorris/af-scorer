@@ -10,6 +10,10 @@ if ENV["BUILDKITE"] == "true"
     end
   end
 else
+  # Local test convenience; explicit selections and Buildkite pins stay authoritative.
+  ENV["AF_SOURCE_MD_ROOT"] ||= File.expand_path("../af-source-md", __dir__)
+  ENV["AF_TEST_SPEC_ROOT"] ||= File.expand_path("../af-specification-md", __dir__)
+
   Rake::TestTask.new do |t|
     t.libs << "lib"
     t.libs << "test"

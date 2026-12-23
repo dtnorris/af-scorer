@@ -18,6 +18,7 @@ module AFScoring
         model:,
         reasoning_effort: "high",
         base_url: DEFAULT_BASE_URL,
+        api_key: nil,
         max_tokens: DEFAULT_MAX_TOKENS,
         transport: nil,
         open_timeout: DEFAULT_OPEN_TIMEOUT_SECONDS,
@@ -26,6 +27,7 @@ module AFScoring
         @model = model
         @reasoning_effort = reasoning_effort
         @base_url = (base_url.nil? || base_url.empty?) ? DEFAULT_BASE_URL : base_url
+        @api_key = api_key
         @max_tokens = normalize_max_tokens(max_tokens)
         @transport = transport
         @open_timeout = open_timeout
@@ -33,13 +35,16 @@ module AFScoring
       end
 
       def request_artifact(group_name:, prompt:, schema:)
+        transport_artifact = {
+          "kind" => "http_post",
+          "endpoint" => endpoint_uri.to_s,
+          "content_type" => "application/json"
+        }
+        transport_artifact["authorization_header"] = "present" if api_key_present?
+
         {
           "provider" => provider_name,
-          "transport" => {
-            "kind" => "http_post",
-            "endpoint" => endpoint_uri.to_s,
-            "content_type" => "application/json"
-          },
+          "transport" => transport_artifact,
           "payload" => serializable(request_payload(group_name: group_name, prompt: prompt, schema: schema))
         }
       end
@@ -130,12 +135,22 @@ module AFScoring
         raise ConfigurationError, "Invalid Ollama base URL #{@base_url.inspect}: #{e.message}"
       end
 
+      def api_key_present?
+        !@api_key.nil? && !@api_key.empty?
+      end
+
+      def build_request(uri, payload)
+        request = Net::HTTP::Post.new(uri.request_uri)
+        request["Content-Type"] = "application/json"
+        request["Authorization"] = "Bearer #{@api_key}" if api_key_present?
+        request.body = JSON.generate(payload)
+        request
+      end
+
       def transport(uri, payload)
         return @transport.call(uri, payload) if @transport
 
-        request = Net::HTTP::Post.new(uri.request_uri)
-        request["Content-Type"] = "application/json"
-        request.body = JSON.generate(payload)
+        request = build_request(uri, payload)
 
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = uri.scheme == "https"

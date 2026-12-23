@@ -61,6 +61,19 @@ class RequestProvenanceTest < Minitest::Test
     assert_equal "system rules", artifact.dig("payload", "messages", 0, "content")
     assert_equal "full source and focused task", artifact.dig("payload", "messages", 1, "content")
     assert_equal @schema, artifact.dig("payload", "response_format", "json_schema", "schema")
+    refute artifact.fetch("transport").key?("authorization_header")
+  end
+
+  def test_ollama_artifact_records_authorization_presence_without_secret
+    provider = AFScoring::Providers::OllamaProvider.new(
+      model: "qwen-test",
+      api_key: "fixture-key"
+    )
+
+    artifact = provider.request_artifact(group_name: "gm_demands", prompt: @prompt, schema: @schema)
+
+    assert_equal "present", artifact.dig("transport", "authorization_header")
+    refute_includes JSON.generate(artifact), "fixture-key"
   end
 
   def test_openai_artifact_is_the_same_argument_hash_sent_to_sdk

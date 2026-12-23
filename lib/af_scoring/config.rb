@@ -22,7 +22,8 @@ module AFScoring
       "AF_OPENAI_REASONING_EFFORT" => %w[llm reasoning_effort],
       "AF_LLM_PROVIDER" => %w[llm provider],
       "AF_LLM_MAX_TOKENS" => %w[llm max_tokens],
-      "AF_OLLAMA_BASE_URL" => %w[llm ollama_base_url]
+      "AF_OLLAMA_BASE_URL" => %w[llm ollama_base_url],
+      "AF_LLM_API_KEY" => %w[llm api_key]
     }.freeze
 
     attr_reader :data, :project_root
