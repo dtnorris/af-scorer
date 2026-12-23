@@ -605,6 +605,7 @@ module AFScoring
           model: @config.dig("llm", "model"),
           reasoning_effort: @config.dig("llm", "reasoning_effort"),
           base_url: @config.dig("llm", "ollama_base_url"),
+          api_key: @config.dig("llm", "api_key"),
           max_tokens: @config.dig("llm", "max_tokens")
         )
       when "gpt_oss_qualification"

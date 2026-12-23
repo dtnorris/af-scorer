@@ -24,6 +24,7 @@ llm:
   reasoning_effort: high
   max_tokens: 4096
   ollama_base_url: http://127.0.0.1:11434
+  api_key:
 
 source:
   allow_full_source_fallback: false

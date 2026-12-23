@@ -108,6 +108,32 @@ class RunnerTest < Minitest::Test
     assert_equal "http://127.0.0.1:11434", provider.base_url
   end
 
+  def test_build_provider_passes_ollama_api_key_to_request_provenance
+    runner = AFScoring::Runner.allocate
+    runner.instance_variable_set(
+      :@config,
+      {
+        "llm" => {
+          "provider" => "ollama",
+          "model" => "qwen-test",
+          "reasoning_effort" => "high",
+          "ollama_base_url" => "http://127.0.0.1:11434",
+          "api_key" => "fixture-key"
+        }
+      }
+    )
+
+    provider = runner.send(:build_provider)
+    artifact = provider.request_artifact(
+      group_name: "gm_demands",
+      prompt: AFScoring::PromptBuilder::Prompt.new(instructions: "rules", input: "source"),
+      schema: AFScoring::SchemaBuilder.for_group("gm_demands")
+    )
+
+    assert_equal "present", artifact.dig("transport", "authorization_header")
+    refute_includes JSON.generate(artifact), "fixture-key"
+  end
+
   def test_preflight_uses_production_source_prompt_and_schema_path_without_constructing_provider
     Dir.mktmpdir do |dir|
       xlsx_root = File.join(dir, "xlsx")
